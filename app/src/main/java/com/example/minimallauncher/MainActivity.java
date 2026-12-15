@@ -70,68 +70,76 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        try {
+            setContentView(R.layout.activity_main);
 
-        wallpaperView = findViewById(R.id.wallpaperView);
-        scrimOverlay = findViewById(R.id.scrimOverlay);
-        clockView = findViewById(R.id.clockView);
-        hintText = findViewById(R.id.hintText);
-        searchBar = findViewById(R.id.searchBar);
-        ListView appListView = findViewById(R.id.appListView);
-        FrameLayout rootLayout = findViewById(R.id.rootLayout);
+            wallpaperView = findViewById(R.id.wallpaperView);
+            scrimOverlay = findViewById(R.id.scrimOverlay);
+            clockView = findViewById(R.id.clockView);
+            hintText = findViewById(R.id.hintText);
+            searchBar = findViewById(R.id.searchBar);
+            ListView appListView = findViewById(R.id.appListView);
+            FrameLayout rootLayout = findViewById(R.id.rootLayout);
 
-        packageManager = getPackageManager();
-        loadApps();
+            packageManager = getPackageManager();
+            loadApps();
 
-        appNames = new ArrayList<>();
-        filteredApps = new ArrayList<>(allApps);
-        for (AppDetail app : filteredApps) {
-            appNames.add(app.label);
+            appNames = new ArrayList<>();
+            filteredApps = new ArrayList<>(allApps);
+            for (AppDetail app : filteredApps) {
+                appNames.add(app.label);
+            }
+
+            adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, appNames) {
+                @NonNull
+                @Override
+                public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                    TextView textView = (TextView) super.getView(position, convertView, parent);
+                    textView.setTextColor(currentTextColor);
+                    textView.setTextSize(18f);
+                    return textView;
+                }
+            };
+            appListView.setAdapter(adapter);
+
+            loadSavedWallpaper();
+
+            View.OnLongClickListener wallpaperTrigger = v -> {
+                pickImageLauncher.launch("image/*");
+                return true;
+            };
+            rootLayout.setOnLongClickListener(wallpaperTrigger);
+            appListView.setOnItemLongClickListener((parent, view, position, id) -> {
+                pickImageLauncher.launch("image/*");
+                return true;
+            });
+
+            appListView.setOnItemClickListener((parent, view, position, id) -> {
+                Intent launchIntent = packageManager.getLaunchIntentForPackage(filteredApps.get(position).packageName);
+                if (launchIntent != null) {
+                    startActivity(launchIntent);
+                }
+            });
+
+            searchBar.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    filterApps(s.toString());
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+        } catch (Exception e) {
+            TextView errorView = new TextView(this);
+            errorView.setText("Error: " + e.toString());
+            errorView.setTextColor(Color.RED);
+            errorView.setPadding(40, 80, 40, 40);
+            setContentView(errorView);
         }
-
-        adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, appNames) {
-            @NonNull
-            @Override
-            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                TextView textView = (TextView) super.getView(position, convertView, parent);
-                textView.setTextColor(currentTextColor);
-                textView.setTextSize(18f);
-                return textView;
-            }
-        };
-        appListView.setAdapter(adapter);
-
-        loadSavedWallpaper();
-
-        View.OnLongClickListener wallpaperTrigger = v -> {
-            pickImageLauncher.launch("image/*");
-            return true;
-        };
-        rootLayout.setOnLongClickListener(wallpaperTrigger);
-        appListView.setOnItemLongClickListener((parent, view, position, id) -> {
-            pickImageLauncher.launch("image/*");
-            return true;
-        });
-
-        appListView.setOnItemClickListener((parent, view, position, id) -> {
-            Intent launchIntent = packageManager.getLaunchIntentForPackage(filteredApps.get(position).packageName);
-            if (launchIntent != null) {
-                startActivity(launchIntent);
-            }
-        });
-
-        searchBar.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                filterApps(s.toString());
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {}
-        });
     }
 
     private void saveAndApplyWallpaper(Uri uri) {
